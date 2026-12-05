@@ -5,7 +5,28 @@ set(${proj}_DEPENDENCIES "")
 ExternalProject_Include_Dependencies(${proj} PROJECT_VAR proj DEPENDS_VAR ${proj}_DEPENDENCIES)
 
 set(ITK_SOURCE_DIR ${ITK_DIR}/../ITK)
-set(${proj}_SOURCE_DIR ${ITK_SOURCE_DIR}/Modules/Numerics/FEM)
+if(EXISTS ${ITK_SOURCE_DIR}/Modules/Numerics/FEM/CMakeLists.txt)
+  set(${proj}_SOURCE_DIR ${ITK_SOURCE_DIR}/Modules/Numerics/FEM)
+  set(${proj}_DOWNLOAD_ARGS DOWNLOAD_COMMAND "")
+else()
+  # ITK 6 moved FEM to the ITKFEM remote module repository.
+  ExternalProject_SetIfNotDefined(
+    ${CMAKE_PROJECT_NAME}_${proj}_GIT_REPOSITORY
+    "https://github.com/InsightSoftwareConsortium/ITKFEM.git"
+    QUIET
+    )
+  ExternalProject_SetIfNotDefined(
+    ${CMAKE_PROJECT_NAME}_${proj}_GIT_TAG
+    "f247d1a1f99ed69b6078c015f128718f9baa58cd" # ITK main Modules/Remote/FEM.remote.cmake
+    QUIET
+    )
+  set(${proj}_SOURCE_DIR ${CMAKE_BINARY_DIR}/${proj})
+  set(${proj}_DOWNLOAD_ARGS
+    GIT_REPOSITORY "${${CMAKE_PROJECT_NAME}_${proj}_GIT_REPOSITORY}"
+    GIT_TAG "${${CMAKE_PROJECT_NAME}_${proj}_GIT_TAG}"
+    SOURCE_SUBDIR Modules/Numerics/FEM
+    )
+endif()
 ExternalProject_Message(${proj} "ITK_SOURCE_DIR:${ITK_SOURCE_DIR}")
 ExternalProject_Message(${proj} "${proj}_SOURCE_DIR:${${proj}_SOURCE_DIR}")
 
@@ -15,7 +36,7 @@ set(${proj}_BINARY_DIR ${CMAKE_BINARY_DIR}/${proj}-build)
 ExternalProject_Add(${proj}
   ${${proj}_EP_ARGS}
   # build from Slicer's ITK into the extension's ITK build dir
-  DOWNLOAD_COMMAND ""
+  ${${proj}_DOWNLOAD_ARGS}
   SOURCE_DIR ${${proj}_SOURCE_DIR}
   BINARY_DIR ${${proj}_BINARY_DIR}
   INSTALL_COMMAND ""
